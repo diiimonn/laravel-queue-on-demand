@@ -6,6 +6,7 @@ use Diiimonn\QueueOnDemand\Console\OnDemandCommand;
 use Diiimonn\QueueOnDemand\Console\StatusCommand;
 use Diiimonn\QueueOnDemand\Renewal\Pulser;
 use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +19,7 @@ class QueueOnDemandServiceProvider extends ServiceProvider
 
         $this->app->singleton(Drivers::class);
         $this->app->singleton(Pulser::class);
+        $this->app->singleton(StaleLocks::class);
     }
 
     public function boot(): void
@@ -35,16 +37,20 @@ class QueueOnDemandServiceProvider extends ServiceProvider
         $events = $this->app['events'];
 
         $events->listen(JobProcessing::class, function (JobProcessing $event): void {
+            $this->app->make(StaleLocks::class)->starting($event->connectionName, $event->job);
             $this->app->make(Pulser::class)->start($event->connectionName, $event->job);
         });
 
-        $stop = function (): void {
+        $finished = function (JobProcessed|JobExceptionOccurred|JobFailed $event): void {
             if ($this->app->resolved(Pulser::class)) {
                 $this->app->make(Pulser::class)->stop();
             }
+
+            $this->app->make(StaleLocks::class)->finished($event->connectionName, $event->job);
         };
 
-        $events->listen(JobProcessed::class, $stop);
-        $events->listen(JobExceptionOccurred::class, $stop);
+        $events->listen(JobProcessed::class, $finished);
+        $events->listen(JobExceptionOccurred::class, $finished);
+        $events->listen(JobFailed::class, $finished);
     }
 }

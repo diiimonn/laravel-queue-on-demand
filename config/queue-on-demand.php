@@ -64,6 +64,13 @@ return [
     ],
 
     /*
+    | A worker killed in the middle of a job never releases the job's
+    | WithoutOverlapping lock. With this on, the lock is released when the job
+    | is taken again, instead of blocking it until the lock expires.
+    */
+    'release_stale_locks' => (bool) env('QUEUE_ON_DEMAND_RELEASE_STALE_LOCKS', true),
+
+    /*
     | How workers are started. `fork` clones the dispatcher (fast start, shared
     | memory pages). `exec` starts a fresh `php artisan queue:work` process
     | (always fresh code, nothing inherited) at the cost of a full boot.
@@ -84,8 +91,8 @@ return [
     'idle_restart' => (int) env('QUEUE_ON_DEMAND_IDLE_RESTART', 3600),
 
     /*
-    | Cache store for the status snapshot read by queue:on-demand:status.
-    | null = the default store.
+    | Cache store for the status snapshot and the running-job markers.
+    | null = the default store. Prefer a store without eviction.
     */
     'cache_store' => null,
 

@@ -91,6 +91,7 @@ return [
         'except_queues' => [],       // very short, very frequent jobs
     ],
 
+    'release_stale_locks' => true, // free WithoutOverlapping locks of jobs whose worker died
     'spawn' => 'fork',             // or 'exec': a fresh php process per worker
     'idle_restart' => 3600,        // idle dispatcher exits to pick up new code, 0 = never
 ];
@@ -99,6 +100,11 @@ return [
 Set `retry_after` of your queue connection to about 3–4 × `renewal.interval` (60 with the
 defaults). A live job keeps renewing and never expires; the job of a crashed worker is
 released after that window and retried according to `tries`.
+
+`release_stale_locks`: a worker killed in the middle of a job never releases the job's
+`WithoutOverlapping` lock, so the retry would wait for that lock to expire (forever without
+`expireAfter()`). The package notices that the previous attempt never ended and releases
+the lock when the job is taken again.
 
 `max_workers` is the memory guard: each busy worker needs about as much memory as one
 request of your app.

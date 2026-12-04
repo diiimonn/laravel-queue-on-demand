@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Releases the `WithoutOverlapping` locks of a job whose worker died, when the job is taken again (`release_stale_locks`, on by default).
+
 ## 0.1.0
 
 - `queue:on-demand`: one dispatcher starts stock `queue:work` processes while queues have ready jobs; they exit when the queues are empty.

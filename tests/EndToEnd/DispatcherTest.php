@@ -180,6 +180,42 @@ class DispatcherTest extends TestCase
         $this->assertSame([1, 2], array_column($this->records(), 'attempt'));
     }
 
+    public function test_the_lock_of_a_killed_worker_does_not_block_the_retry(): void
+    {
+        // WithoutOverlapping without expireAfter(): the dead attempt's lock never expires.
+        $this->retryAfter(3);
+        Queue::connection('database')->push(new RecordJob($this->record, sleep: 60, lock: 'only-one'));
+
+        $process = $this->dispatcher(['queue-on-demand.worker.tries' => 2]);
+        $this->waitFor(fn (): bool => count($this->records()) === 1, 15, $process);
+
+        posix_kill($this->records()[0]['pid'], SIGKILL);
+
+        $this->waitFor(fn (): bool => DB::table('jobs')->count() === 0, 20, $process);
+        $this->stop($process);
+
+        $this->assertSame([1, 2], array_column($this->records(), 'attempt'), $process->getOutput());
+    }
+
+    public function test_without_lock_release_the_retry_bounces_off_the_dead_lock(): void
+    {
+        $this->retryAfter(3);
+        Queue::connection('database')->push(new RecordJob($this->record, sleep: 60, lock: 'only-one'));
+
+        $process = $this->dispatcher([
+            'queue-on-demand.worker.tries' => 2,
+            'queue-on-demand.release_stale_locks' => false,
+        ]);
+        $this->waitFor(fn (): bool => count($this->records()) === 1, 15, $process);
+
+        posix_kill($this->records()[0]['pid'], SIGKILL);
+
+        $this->waitFor(fn (): bool => DB::table('jobs')->count() === 0, 20, $process);
+        $this->stop($process);
+
+        $this->assertSame([1], array_column($this->records(), 'attempt'), 'the retry never ran');
+    }
+
     public function test_queue_restart_makes_the_dispatcher_exit(): void
     {
         $process = $this->dispatcher();
