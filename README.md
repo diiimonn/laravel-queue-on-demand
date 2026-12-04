@@ -7,6 +7,8 @@ Queue workers that exist only while there is work. One light dispatcher starts s
 idle queue costs no memory. Running jobs renew their reservation from inside, so a long job
 is never picked up a second time.
 
+How a Laravel queue grows from one worker to this, step by step: [illustrated explainer](https://claude.ai/artifact/XwVuXALJ8E4zy2XhwgTPyU).
+
 ## Requirements
 
 - PHP 8.2+ with `pcntl` and `posix` (Linux or macOS)
