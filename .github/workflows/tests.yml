@@ -1,0 +1,78 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    name: PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }} / ${{ matrix.db }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+        laravel: ['12', '13']
+        db: [sqlite]
+        exclude:
+          - php: '8.2'
+            laravel: '13'
+        include:
+          - php: '8.5'
+            laravel: '13'
+            db: mysql
+          - php: '8.5'
+            laravel: '13'
+            db: pgsql
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: testing
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: testing
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready" --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+      elasticmq:
+        image: softwaremill/elasticmq-native
+        ports: ['9324:9324']
+      beanstalkd:
+        image: schickling/beanstalkd
+        ports: ['11300:11300']
+
+    env:
+      QOD_REDIS_HOST: 127.0.0.1
+      QOD_SQS_ENDPOINT: http://127.0.0.1:9324
+      QOD_BEANSTALKD_HOST: 127.0.0.1
+      QOD_DB_DRIVER: ${{ matrix.db }}
+      QOD_DB_HOST: 127.0.0.1
+      QOD_DB_USERNAME: ${{ matrix.db == 'pgsql' && 'postgres' || 'root' }}
+      QOD_DB_PASSWORD: ${{ matrix.db == 'pgsql' && 'postgres' || '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pcntl, posix, redis, pdo_sqlite, pdo_mysql, pdo_pgsql
+          coverage: none
+
+      - name: Install dependencies
+        run: |
+          composer require --dev --no-update "laravel/framework:^${{ matrix.laravel }}.0"
+          composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run tests
+        run: vendor/bin/phpunit

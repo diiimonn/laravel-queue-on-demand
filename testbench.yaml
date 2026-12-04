@@ -1,0 +1,5 @@
+laravel: '@testbench'
+
+providers:
+  - Diiimonn\QueueOnDemand\QueueOnDemandServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider

@@ -1,0 +1,70 @@
+{
+    "name": "diiimonn/laravel-queue-on-demand",
+    "description": "Laravel queue workers that exist only while there is work. One light dispatcher forks stock queue:work on demand; running jobs renew their lease, so long jobs never run twice.",
+    "keywords": [
+        "laravel",
+        "queue",
+        "worker",
+        "autoscaling",
+        "on-demand",
+        "supervisor",
+        "memory"
+    ],
+    "homepage": "https://github.com/diiimonn/laravel-queue-on-demand",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "diiimonn",
+            "homepage": "https://github.com/diiimonn"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "ext-pcntl": "*",
+        "ext-posix": "*",
+        "illuminate/cache": "^12.0|^13.0",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/queue": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "aws/aws-sdk-php": "^3.300",
+        "orchestra/testbench": "^10.0|^11.0",
+        "pda/pheanstalk": "^5.0",
+        "phpunit/phpunit": "^11.5|^12.0",
+        "predis/predis": "^2.0|^3.0",
+        "symfony/process": "^7.0|^8.0"
+    },
+    "suggest": {
+        "aws/aws-sdk-php": "Required for the sqs driver.",
+        "pda/pheanstalk": "Required for the beanstalkd driver."
+    },
+    "autoload": {
+        "psr-4": {
+            "Diiimonn\\QueueOnDemand\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Diiimonn\\QueueOnDemand\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Diiimonn\\QueueOnDemand\\QueueOnDemandServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
